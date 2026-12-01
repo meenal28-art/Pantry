@@ -116,167 +116,210 @@
 <script src="recipes.js"></script>
 
 <script>
+
 let currentRecipe = null;
 let serving = 2;
 
 function loadRecipe() {
-
     const params = new URLSearchParams(window.location.search);
+    const recipeId = params.get("id");
+    const recipeName = params.get("name");
+    const savedId = localStorage.getItem("selectedRecipeId");
 
-    const urlRecipeId = params.get("id");
-    const urlRecipeName = params.get("name");
+    const message = document.getElementById("message");
 
-    const savedRecipeId = localStorage.getItem("selectedRecipeId");
-
-    if (typeof recipes === "undefined") {
-        document.getElementById("message").textContent =
-            "Recipe database not found. Check recipes.js.";
+    if (typeof recipes === "undefined" || !Array.isArray(recipes)) {
+        message.textContent = "Recipes could not be loaded. Check recipes.js.";
         return;
     }
 
-    currentRecipe = recipes.find(recipe =>
-        urlRecipeId && String(recipe.id) === String(urlRecipeId)
-    );
+    // First find the recipe by the name passed from the previous page
+    if (recipeName) {
+        const searchName = recipeName.trim().toLowerCase();
 
-    if (!currentRecipe && urlRecipeName) {
         currentRecipe = recipes.find(recipe =>
-            recipe.name.toLowerCase() === urlRecipeName.toLowerCase()
+            recipe.name &&
+            recipe.name.trim().toLowerCase() === searchName
         );
     }
 
-    if (!currentRecipe && savedRecipeId) {
+    // If not found by name, try the recipe ID
+    if (!currentRecipe && recipeId) {
         currentRecipe = recipes.find(recipe =>
-            String(recipe.id) === String(savedRecipeId)
+            String(recipe.id) === String(recipeId)
+        );
+    }
+
+    // Use previously saved ID only if no recipe was passed
+    if (!currentRecipe && !recipeName && !recipeId && savedId) {
+        currentRecipe = recipes.find(recipe =>
+            String(recipe.id) === String(savedId)
         );
     }
 
     if (!currentRecipe) {
-        document.getElementById("message").textContent =
-            "Recipe not found. Please select a recipe again.";
+        message.textContent = "Recipe not found. Please return and select a recipe again.";
         return;
     }
+
+    localStorage.setItem("selectedRecipeId", currentRecipe.id);
 
     serving = currentRecipe.servings || 2;
 
-    document.getElementById("recipeName").textContent =
-        currentRecipe.name;
-
-    document.getElementById("recipeImage").src =
-        currentRecipe.image || "";
-
-    document.getElementById("category").textContent =
-        currentRecipe.category || "Not specified";
-
-    document.getElementById("time").textContent =
-        (currentRecipe.time || "Not specified") + " minutes";
-
+    document.getElementById("recipeName").textContent = currentRecipe.name;
+    document.getElementById("category").textContent = currentRecipe.category || "Recipe";
+    document.getElementById("time").textContent = (currentRecipe.time || "N/A") + " minutes";
+    document.getElementById("servingCount").textContent = serving;
     document.getElementById("tips").textContent =
-        currentRecipe.tips || "Enjoy your homemade recipe!";
-
-    document.getElementById("servingCount").textContent =
-        serving;
+        currentRecipe.tips || "Enjoy your freshly prepared recipe!";
 
     showIngredients();
     showInstructions();
+    loadImage();
 }
 
+// Load the image for the selected recipe
+function loadImage() {
+    const image = document.getElementById("recipeImage");
+
+    image.onerror = function() {
+        image.onerror = null;
+        image.src = "https://placehold.co/800x500?text=Recipe+Image";
+    };
+
+    if (currentRecipe.image) {
+        image.src = currentRecipe.image;
+        return;
+    }
+
+    if (typeof getRecipeImage === "function") {
+        try {
+            const result = getRecipeImage(currentRecipe.name);
+
+            // Supports either a URL or a Promise returning a URL
+            Promise.resolve(result).then(function(imageUrl) {
+                if (imageUrl) {
+                    image.src = imageUrl;
+                } else {
+                    image.src = "https://placehold.co/800x500?text=Recipe";
+                }
+            }).catch(function() {
+                image.src = "https://placehold.co/800x500?text=Recipe";
+            });
+        } catch (error) {
+            image.src = "https://placehold.co/800x500?text=Recipe";
+        }
+    } else {
+        image.src = "https://placehold.co/800x500?text=Recipe";
+    }
+}
+
+// Display ingredients and scale quantities
 function showIngredients() {
-
     const list = document.getElementById("ingredientList");
-
     list.innerHTML = "";
 
-    const baseServing = currentRecipe.servings || 2;
-    const multiplier = serving / baseServing;
+    if (!currentRecipe || !currentRecipe.ingredients) {
+        list.innerHTML = "<li>Ingredients unavailable.</li>";
+        return;
+    }
 
-    currentRecipe.ingredients.forEach(item => {
+    const originalServing = currentRecipe.servings || 2;
+    const multiplier = serving / originalServing;
 
-        const li = document.createElement("li");
+    currentRecipe.ingredients.forEach(function(item) {
+        let quantity = "";
+        let name = "";
 
-        // Support both ingredient objects and simple ingredient strings
         if (typeof item === "string") {
-            li.textContent = item;
+            name = item;
         } else {
-            let quantity = item.quantity || "";
-
-            // Scale numeric quantities when servings change
-            if (quantity !== "" && !isNaN(parseFloat(quantity))) {
-
-                const number = parseFloat(quantity);
-                const rest = String(quantity).replace(/^[\d.]+/, "").trim();
-
-                const adjusted = Math.round(number * multiplier * 100) / 100;
-
-                quantity = adjusted + (rest ? " " + rest : "");
-            }
-
-            li.textContent =
-                (quantity ? quantity + " " : "") + item.name;
+            quantity = item.quantity || "";
+            name = item.name || "";
         }
 
-        list.appendChild(li);
-    });
-}
+        if (quantity && !isNaN(parseFloat(quantity))) {
+            const number = parseFloat(quantity);
+            const scaled = number * multiplier;
 
-function showInstructions() {
-
-    const list = document.getElementById("instructionList");
-
-    list.innerHTML = "";
-
-    currentRecipe.instructions.forEach(step => {
+            quantity = quantity.replace(
+                number.toString(),
+                Number(scaled.toFixed(2)).toString()
+            );
+        }
 
         const li = document.createElement("li");
-
-        li.textContent = step;
-
+        li.textContent = quantity ? quantity + " " + name : name;
         list.appendChild(li);
     });
 }
 
-function changeServing(value) {
+// Display instructions
+function showInstructions() {
+    const list = document.getElementById("instructionList");
+    list.innerHTML = "";
 
-    const newServing = serving + value;
-
-    if (newServing < 1 || newServing > 10) {
+    if (!currentRecipe || !currentRecipe.instructions) {
+        list.innerHTML = "<li>Instructions unavailable.</li>";
         return;
     }
 
-    serving = newServing;
+    currentRecipe.instructions.forEach(function(step) {
+        const li = document.createElement("li");
+        li.textContent = step;
+        list.appendChild(li);
+    });
+}
 
-    document.getElementById("servingCount").textContent =
-        serving;
+// Change servings (minimum 1, maximum 10)
+function changeServing(value) {
+    if (!currentRecipe) return;
 
+    serving += value;
+
+    if (serving < 1) serving = 1;
+    if (serving > 10) serving = 10;
+
+    document.getElementById("servingCount").textContent = serving;
     showIngredients();
 }
+
+// Add ingredients to shopping list
 function addRecipeIngredients() {
-    if (!currentRecipe) {
-        alert("Recipe is not loaded yet!");
-        return;
-    }
+    if (!currentRecipe) return;
 
-    let shoppingList = JSON.parse(
-        localStorage.getItem("pantrychefShoppingList") || "[]"
-    );
+    let shoppingList = [];
 
-    let added = 0;
-
-    currentRecipe.ingredients.forEach(item => {
-        const ingredientName =
-            typeof item === "string" ? item : item.name;
-
-        const alreadyExists = shoppingList.some(existing =>
-            existing.name.toLowerCase() === ingredientName.toLowerCase()
+    try {
+        shoppingList = JSON.parse(
+            localStorage.getItem("pantrychefShoppingList") || "[]"
         );
 
-        if (!alreadyExists) {
+        if (!Array.isArray(shoppingList)) {
+            shoppingList = [];
+        }
+    } catch (error) {
+        shoppingList = [];
+    }
+
+    currentRecipe.ingredients.forEach(function(item) {
+        const ingredientName = typeof item === "string"
+            ? item
+            : item.name;
+
+        if (!ingredientName) return;
+
+        const exists = shoppingList.some(function(existing) {
+            return existing.name &&
+                existing.name.toLowerCase() === ingredientName.toLowerCase();
+        });
+
+        if (!exists) {
             shoppingList.push({
                 name: ingredientName,
                 checked: false,
                 recipe: currentRecipe.name
             });
-
-            added++;
         }
     });
 
@@ -285,9 +328,11 @@ function addRecipeIngredients() {
         JSON.stringify(shoppingList)
     );
 
-    alert(added + " ingredient(s) added to your Shopping List! 🛒");
+    alert("Ingredients added to your Shopping List! 🛒");
 }
+
 loadRecipe();
+
 </script>
 
 </body>

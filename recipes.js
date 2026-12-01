@@ -335,10 +335,10 @@ recipes.push(
         };
       }),
       instructions: [
-        "Prepare and measure all the ingredients.",
-        method,
-        "Check that everything is fully cooked, adjust seasoning and serve."
-      ],
+    "Prepare all the ingredients. Wash, peel and chop vegetables as required.",
+    method,
+    "Taste the dish, adjust salt and seasoning if needed, and serve hot."
+],
       tips: "Adjust the seasoning and quantities to your taste."
     };
   })

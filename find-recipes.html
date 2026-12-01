@@ -311,196 +311,158 @@ footer {
 
 <script src="recipes.js"></script>
 <script>
-function findRecipes() {
-    const selected = Array.from(
-        document.querySelectorAll('.ingredients input:checked')
-    ).map(item => item.value.toLowerCase());
+const customIngredients = [];
 
-    const results = document.getElementById("results");
-
-    if (selected.length === 0) {
-        results.innerHTML = "<h3>Please select at least one ingredient!</h3>";
-        return;
-    }
-
-    const matches = recipes.map((recipe, originalIndex) => {
-        const recipeIngredients = recipe.ingredients.map(item =>
-            (typeof item === "string" ? item : item.name).toLowerCase()
-        );
-
-        const count = recipeIngredients.filter(item =>
-            selected.includes(item)
-        ).length;
-
-        const percentage = Math.round(
-            (count / recipeIngredients.length) * 100
-        );
-
-        const missing = recipeIngredients.filter(item =>
-            !selected.includes(item)
-        );
-
-        return {
-            ...recipe,
-            originalIndex,
-            percentage,
-            count,
-            missing
-        };
-    })
-    .filter(recipe => recipe.count > 0)
-    .sort((a, b) => b.percentage - a.percentage);
-
-    if (matches.length === 0) {
-        results.innerHTML = "<h3>No matching recipes found.</h3>";
-        return;
-    }
-
-    let output = "<h2>🍽️ Matching Recipes</h2>";
-
-    matches.forEach(recipe => {
-        const ingredients = recipe.ingredients.map(item =>
-            typeof item === "string" ? item : item.name
-        );
-
-        output += `
-            <div class="recipe">
-
-                <img class="recipe-image"
-                     src="${recipe.image || ''}"
-                     alt="${recipe.name}"
-                     onerror="this.style.display='none'">
-
-                <h3>${recipe.name}</h3>
-                <button onclick="openRecipeDetails('${recipe.name}')">
-    📖 View Full Recipe
-</button>
-                <p>⏱ Cooking Time: ${recipe.time || "Not available"} minutes</p>
-
-                <p>Ingredients: ${ingredients.join(", ")}</p>
-
-                <div class="match">
-                    ${recipe.percentage}% Match
-                </div>
-
-                <div class="bar">
-                    <div class="progress"
-                         style="width:${recipe.percentage}%">
-                    </div>
-                </div>
-
-                <h4>🛒 Ingredients You Need to Buy</h4>
-
-                ${
-                    recipe.missing.length > 0
-                    ? `<ul>
-                        ${recipe.missing.map(item => `<li>${item}</li>`).join("")}
-                       </ul>
-                       <button onclick="addMissingIngredientsToShoppingList(${recipe.originalIndex})">
-                       🛒 Add Missing Ingredients to Shopping List
-                       </button>`
-                    : `<p>🎉 You already have all the ingredients!</p>`
-                }
-
-                <h4>Cooking Instructions</h4>
-
-                <ol>
-                    ${(recipe.instructions || []).map(step =>
-                        `<li>${step}</li>`
-                    ).join("")}
-                </ol>
-
-            </div>
-        `;
-    });
-
-    results.innerHTML = output;
+function normalizeIngredient(value) {
+    return value.toLowerCase()
+        .replace(/[^a-z0-9 ]/g, "")
+        .replace(/ies$/, "y")
+        .replace(/es$/, "")
+        .replace(/s$/, "")
+        .trim();
 }
-function addMissingIngredientsToShoppingList(recipeIndex) {
-    const recipe = recipes[recipeIndex];
 
-    const selected = Array.from(
-        document.querySelectorAll('.ingredients input:checked')
-    ).map(item => item.value.toLowerCase());
-
-    const missing = recipe.ingredients
-        .map(item => typeof item === "string" ? item : item.name)
-        .filter(item => !selected.includes(item.toLowerCase()));
-
-    let shoppingList = JSON.parse(
-        localStorage.getItem("pantrychefShoppingList") || "[]"
-    );
-
-    let addedCount = 0;
-
-    missing.forEach(ingredient => {
-        const alreadyExists = shoppingList.some(item =>
-            item.name.toLowerCase() === ingredient.toLowerCase()
-        );
-
-        if (!alreadyExists) {
-            shoppingList.push({
-                name: ingredient,
-                checked: false,
-                recipe: recipe.name
-            });
-
-            addedCount++;
-        }
-    });
-
-    localStorage.setItem(
-        "pantrychefShoppingList",
-        JSON.stringify(shoppingList)
-    );
-
-    if (addedCount > 0) {
-        alert(
-            addedCount + " missing ingredient(s) added to your Shopping List! 🛒"
-        );
-    } else {
-        alert("These ingredients are already in your Shopping List! 😊");
-    }
-}
 function addIngredient() {
-
     const input = document.getElementById("customIngredient");
-    const ingredientName = input.value.trim();
-
-    if (ingredientName === "") {
-        alert("Please enter an ingredient!");
+    const name = input.value.trim();
+    if (!name) {
+        input.focus();
         return;
     }
 
-    const allIngredients = document.querySelectorAll(".ingredients input");
-
-    for (let item of allIngredients) {
-        if (item.value.toLowerCase() === ingredientName.toLowerCase()) {
-            alert("This ingredient already exists!");
-            return;
-        }
+    if (!customIngredients.some(function(item) {
+        return item.toLowerCase() === name.toLowerCase();
+    })) {
+        customIngredients.push(name);
     }
-
-    const newItem = document.createElement("label");
-    const checkbox = document.createElement("input");
-
-    checkbox.type = "checkbox";
-    checkbox.value = ingredientName;
-    checkbox.checked = true;
-
-    newItem.appendChild(checkbox);
-    newItem.appendChild(document.createTextNode(" " + ingredientName));
-
-    document.getElementById("customList").appendChild(newItem);
 
     input.value = "";
+    renderCustomIngredients();
+    input.focus();
 }
-function openRecipeDetails(recipeName) {
-    window.location.href =
-        "./recipe-details.html?name=" + encodeURIComponent(recipeName);
-}
-</script>
 
+function removeCustomIngredient(index) {
+    customIngredients.splice(index, 1);
+    renderCustomIngredients();
+}
+
+function renderCustomIngredients() {
+    const list = document.getElementById("customList");
+    list.innerHTML = "";
+
+    customIngredients.forEach(function(name, index) {
+        const label = document.createElement("label");
+        label.innerHTML =
+            "<span>" + escapeHtml(name) + "</span>" +
+            '<button type="button" aria-label="Remove ' + escapeHtml(name) +
+            '" onclick="removeCustomIngredient(' + index + ')" ' +
+            'style="margin:0 0 0 10px;padding:4px 9px;">×</button>';
+        list.appendChild(label);
+    });
+}
+
+function escapeHtml(value) {
+    const element = document.createElement("div");
+    element.textContent = value;
+    return element.innerHTML;
+}
+
+function getSelectedIngredients() {
+    const selected = Array.from(
+        document.querySelectorAll(".ingredients input[type='checkbox']:checked")
+    ).map(function(input) {
+        return input.value;
+    });
+    return selected.concat(customIngredients);
+}
+
+function findRecipes() {
+    const selectedIngredients = getSelectedIngredients();
+    const results = document.getElementById("results");
+
+    if (selectedIngredients.length === 0) {
+        results.innerHTML =
+            '<p style="text-align:center;color:#777;padding:20px;">' +
+            "Please select or add at least one ingredient.</p>";
+        return;
+    }
+
+    if (typeof recipes === "undefined" || !Array.isArray(recipes)) {
+        results.innerHTML =
+            '<p style="text-align:center;color:#777;padding:20px;">' +
+            "Recipes could not be loaded. Check recipes.js.</p>";
+        return;
+    }
+
+    const selectedNames = selectedIngredients.map(normalizeIngredient);
+    const matches = recipes.map(function(recipe) {
+        const recipeIngredients = recipe.ingredients.map(function(item) {
+            const name = typeof item === "string" ? item : item.name;
+            return normalizeIngredient(name);
+        });
+
+        const matched = selectedNames.filter(function(selectedName) {
+            return recipeIngredients.some(function(recipeName) {
+                return recipeName === selectedName ||
+                    recipeName.includes(selectedName) ||
+                    selectedName.includes(recipeName);
+            });
+        }).length;
+
+        return {
+            recipe: recipe,
+            matched: matched,
+            percentage: selectedNames.length ?
+                Math.round((matched / selectedNames.length) * 100) : 0
+        };
+    }).filter(function(match) {
+        return match.matched > 0;
+    }).sort(function(a, b) {
+        return b.matched - a.matched ||
+            a.recipe.name.localeCompare(b.recipe.name);
+    });
+
+    if (matches.length === 0) {
+        results.innerHTML =
+            '<p style="text-align:center;color:#777;padding:20px;">' +
+            "No matching recipes found. Try adding more ingredients.</p>";
+        return;
+    }
+
+    results.innerHTML = '<h2 style="color:#245c3c;">Matching Recipes</h2>';
+
+    matches.forEach(function(match) {
+        const recipe = match.recipe;
+        const card = document.createElement("div");
+        card.className = "recipe";
+        const ingredientNames = recipe.ingredients.map(function(item) {
+            return typeof item === "string"
+                ? item
+                : (item.quantity ? item.quantity + " " + item.name : item.name);
+        }).join(", ");
+
+        card.innerHTML =
+            "<h3>" + escapeHtml(recipe.name) + "</h3>" +
+            "<p>" + escapeHtml(ingredientNames) + "</p>" +
+            '<div class="match">' + match.matched + " matching ingredient(s)</div>" +
+            '<div class="bar"><div class="progress" style="width:' +
+            match.percentage + '%"></div></div>' +
+            '<a class="details-link" href="recipe.-details.html?id=' +
+            encodeURIComponent(recipe.id) + '">View Full Recipe</a>';
+        results.appendChild(card);
+    });
+
+    results.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+document.getElementById("customIngredient")
+    .addEventListener("keydown", function(event) {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            addIngredient();
+        }
+    });
+</script>
 
 </body>
 </html>
