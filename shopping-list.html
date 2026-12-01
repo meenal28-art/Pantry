@@ -1,0 +1,523 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Shopping List | PantryChef</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Poppins', sans-serif;
+    background: #fffaf2;
+    color: #26352a;
+}
+
+nav {
+    background: white;
+    padding: 18px 7%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+}
+
+.logo {
+    color: #245c3c;
+    font-size: 25px;
+    font-weight: 800;
+}
+
+nav a {
+    text-decoration: none;
+    color: #26352a;
+    font-weight: 500;
+    margin-left: 18px;
+}
+
+nav a:hover {
+    color: #e88b38;
+}
+
+.container {
+    width: 90%;
+    max-width: 900px;
+    margin: 40px auto;
+}
+
+h1 {
+    color: #245c3c;
+    margin-bottom: 10px;
+}
+
+.subtitle {
+    color: #777;
+    margin-bottom: 25px;
+}
+
+.card {
+    background: white;
+    padding: 25px;
+    border-radius: 16px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+}
+
+.stats {
+    display: flex;
+    gap: 15px;
+    flex-wrap: wrap;
+    margin-bottom: 25px;
+}
+
+.stat {
+    background: #f1f7ed;
+    padding: 15px 20px;
+    border-radius: 12px;
+    flex: 1;
+    min-width: 120px;
+}
+
+.stat h2 {
+    color: #245c3c;
+    font-size: 26px;
+}
+
+.stat p {
+    font-size: 13px;
+    color: #666;
+}
+
+.add-box {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 25px;
+}
+
+input[type="text"] {
+    flex: 1;
+    min-width: 180px;
+    padding: 12px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-family: inherit;
+}
+
+button {
+    border: none;
+    padding: 12px 18px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: 600;
+}
+
+.add-btn {
+    background: #245c3c;
+    color: white;
+}
+
+.add-btn:hover {
+    background: #17452b;
+}
+
+.clear-btn {
+    background: #ffe5d8;
+    color: #b64b22;
+}
+
+.clear-btn:hover {
+    background: #ffd4c0;
+}
+
+.list {
+    list-style: none;
+}
+
+.list-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 15px;
+    border-bottom: 1px solid #eee;
+    flex-wrap: wrap;
+}
+
+.item-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1;
+}
+
+.item-left input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: #245c3c;
+    cursor: pointer;
+}
+
+.item-name {
+    font-weight: 500;
+}
+
+.item-recipe {
+    font-size: 12px;
+    color: #888;
+    margin-top: 3px;
+}
+
+.checked .item-name {
+    text-decoration: line-through;
+    color: #999;
+}
+
+.remove-btn {
+    background: #ffecec;
+    color: #c0392b;
+    padding: 8px 12px;
+}
+
+.remove-btn:hover {
+    background: #ffdada;
+}
+
+.empty {
+    text-align: center;
+    padding: 35px 15px;
+    color: #888;
+}
+
+.empty h3 {
+    color: #245c3c;
+    margin-bottom: 10px;
+}
+
+.actions {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 25px;
+}
+
+footer {
+    text-align: center;
+    padding: 25px;
+    color: #777;
+}
+
+@media (max-width: 600px) {
+    nav {
+        justify-content: center;
+    }
+
+    nav a {
+        margin: 5px;
+    }
+
+    .container {
+        width: 94%;
+    }
+
+    .card {
+        padding: 18px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<nav>
+    <div class="logo">🥗 PantryChef</div>
+
+    <div>
+        <a href="index.html">Home</a>
+        <a href="find-recipes.html">Find Recipes</a>
+        <a href="meal-planner.html">Meal Planner</a>
+        <a href="shopping-list.html">Shopping List</a>
+    </div>
+</nav>
+
+<div class="container">
+
+    <h1>🛒 My Shopping List</h1>
+
+    <p class="subtitle">
+        Keep track of the ingredients you need to buy.
+    </p>
+
+    <div class="card">
+
+        <div class="stats">
+
+            <div class="stat">
+                <h2 id="totalCount">0</h2>
+                <p>Total Items</p>
+            </div>
+
+            <div class="stat">
+                <h2 id="remainingCount">0</h2>
+                <p>Remaining</p>
+            </div>
+
+            <div class="stat">
+                <h2 id="boughtCount">0</h2>
+                <p>Purchased</p>
+            </div>
+
+        </div>
+
+        <div class="add-box">
+
+            <input
+                type="text"
+                id="itemInput"
+                placeholder="Enter an ingredient..."
+            >
+
+            <button class="add-btn" onclick="addItem()">
+                + Add Item
+            </button>
+
+        </div>
+
+        <ul class="list" id="shoppingItems"></ul>
+
+        <div class="actions">
+
+            <button class="clear-btn" onclick="clearList()">
+                Clear Shopping List
+            </button>
+
+            <button class="add-btn" onclick="removePurchased()">
+                Remove Purchased Items
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+<footer>
+    © 2026 PantryChef | Happy Shopping 🛒
+</footer>
+
+<script>
+
+const STORAGE_KEY = "pantrychefShoppingList";
+
+function getList() {
+
+    try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    } catch (error) {
+        return [];
+    }
+}
+
+function saveList(list) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+}
+
+function displayList() {
+
+    const list = getList();
+    const container = document.getElementById("shoppingItems");
+
+    container.innerHTML = "";
+
+    const total = list.length;
+
+    const bought = list.filter(function(item) {
+        return item.checked;
+    }).length;
+
+    const remaining = total - bought;
+
+    document.getElementById("totalCount").textContent = total;
+    document.getElementById("remainingCount").textContent = remaining;
+    document.getElementById("boughtCount").textContent = bought;
+
+    if (list.length === 0) {
+
+        container.innerHTML = `
+            <div class="empty">
+                <h3>Your shopping list is empty! 🛒</h3>
+                <p>Add items here or add missing ingredients from Find Recipes.</p>
+            </div>
+        `;
+
+        return;
+    }
+
+    list.forEach(function(item, index) {
+
+        const li = document.createElement("li");
+
+        li.className = "list-item";
+
+        if (item.checked) {
+            li.classList.add("checked");
+        }
+
+        const left = document.createElement("div");
+        left.className = "item-left";
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = item.checked || false;
+
+        checkbox.addEventListener("change", function() {
+            toggleItem(index);
+        });
+
+        const details = document.createElement("div");
+
+        const name = document.createElement("div");
+        name.className = "item-name";
+        name.textContent = item.name;
+
+        details.appendChild(name);
+
+        if (item.recipe) {
+            const recipe = document.createElement("div");
+            recipe.className = "item-recipe";
+            recipe.textContent = "For: " + item.recipe;
+            details.appendChild(recipe);
+        }
+
+        left.appendChild(checkbox);
+        left.appendChild(details);
+
+        const removeButton = document.createElement("button");
+        removeButton.className = "remove-btn";
+        removeButton.textContent = "Remove";
+
+        removeButton.addEventListener("click", function() {
+            removeItem(index);
+        });
+
+        li.appendChild(left);
+        li.appendChild(removeButton);
+
+        container.appendChild(li);
+
+    });
+}
+
+function addItem() {
+
+    const input = document.getElementById("itemInput");
+    const name = input.value.trim();
+
+    if (name === "") {
+        alert("Please enter an item!");
+        return;
+    }
+
+    const list = getList();
+
+    const exists = list.some(function(item) {
+        return item.name.toLowerCase() === name.toLowerCase();
+    });
+
+    if (exists) {
+        alert("This item is already in your list!");
+        return;
+    }
+
+    list.push({
+        name: name,
+        checked: false,
+        recipe: ""
+    });
+
+    saveList(list);
+
+    input.value = "";
+
+    displayList();
+}
+
+function toggleItem(index) {
+
+    const list = getList();
+
+    list[index].checked = !list[index].checked;
+
+    saveList(list);
+
+    displayList();
+}
+
+function removeItem(index) {
+
+    const list = getList();
+
+    list.splice(index, 1);
+
+    saveList(list);
+
+    displayList();
+}
+
+function clearList() {
+
+    if (getList().length === 0) {
+        alert("Your shopping list is already empty!");
+        return;
+    }
+
+    const confirmClear = confirm(
+        "Are you sure you want to clear your shopping list?"
+    );
+
+    if (confirmClear) {
+        saveList([]);
+        displayList();
+    }
+}
+
+function removePurchased() {
+
+    const list = getList();
+
+    const remaining = list.filter(function(item) {
+        return !item.checked;
+    });
+
+    saveList(remaining);
+
+    displayList();
+}
+
+document.getElementById("itemInput").addEventListener("keydown", function(event) {
+
+    if (event.key === "Enter") {
+        addItem();
+    }
+
+});
+
+displayList();
+
+</script>
+
+</body>
+</html>
+```

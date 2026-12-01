@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Meal Planner | PantryChef</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Poppins', sans-serif;
+    background: #fffaf2;
+    color: #26352a;
+}
+
+nav {
+    padding: 20px 7%;
+    background: white;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    box-shadow: 0 3px 15px #00000010;
+}
+
+.logo {
+    font-size: 24px;
+    font-weight: 700;
+    color: #245c3c;
+}
+
+nav a {
+    text-decoration: none;
+    color: #245c3c;
+    font-weight: 600;
+    margin-left: 15px;
+}
+
+.container {
+    width: 90%;
+    max-width: 1200px;
+    margin: 40px auto;
+}
+
+.heading {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.heading h1 {
+    color: #245c3c;
+    font-size: 35px;
+}
+
+.heading p {
+    color: #777;
+    margin-top: 10px;
+}
+
+.week {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px;
+}
+
+.day {
+    background: white;
+    padding: 22px;
+    border-radius: 18px;
+    box-shadow: 0 5px 20px #00000008;
+    border: 1px solid #eee;
+}
+
+.day h2 {
+    color: #245c3c;
+    margin-bottom: 15px;
+    font-size: 21px;
+}
+
+.meal {
+    margin-bottom: 15px;
+}
+
+.meal label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: #444;
+}
+
+.meal select,
+.meal input {
+    width: 100%;
+    padding: 11px;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    font-family: inherit;
+    background: #fffaf2;
+    outline: none;
+}
+
+.meal input:focus {
+    border-color: #245c3c;
+}
+
+.meal-search {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.meal-search input {
+    flex: 1;
+    min-width: 0;
+}
+
+.meal-search button {
+    margin-top: 0;
+    padding: 10px 12px;
+    white-space: nowrap;
+}
+
+.remove-meal {
+    background: #ffe5dc;
+    color: #b44332;
+}
+
+.remove-meal:hover {
+    background: #ffd1c3;
+}
+
+button {
+    border: none;
+    padding: 12px 20px;
+    background: #245c3c;
+    color: white;
+    border-radius: 10px;
+    font-family: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 10px;
+}
+
+button:hover {
+    background: #17472c;
+}
+
+.buttons {
+    text-align: center;
+    margin: 30px 0;
+}
+
+.clear-btn {
+    background: #e88b38;
+    margin-left: 10px;
+}
+
+.clear-btn:hover {
+    background: #cf7427;
+}
+
+.message {
+    text-align: center;
+    color: #245c3c;
+    font-weight: 600;
+    margin-top: 15px;
+}
+
+@media(max-width: 600px) {
+    nav {
+        justify-content: center;
+        text-align: center;
+    }
+
+    nav a {
+        margin: 5px;
+        display: inline-block;
+    }
+
+    .heading h1 {
+        font-size: 27px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<nav>
+    <div class="logo">🥗 PantryChef</div>
+
+    <div>
+        <a href="index.html">Home</a>
+        <a href="find-recipes.html">Find Recipes</a>
+        <a href="meal-planner.html">Meal Planner</a>
+        <a href="shopping-list.html">🛒 Shopping List</a>
+    </div>
+</nav>
+
+<div class="container">
+
+    <div class="heading">
+        <h1>📅 Weekly Meal Planner</h1>
+        <p>Plan your breakfast, lunch and dinner for the entire week!</p>
+    </div>
+
+    <div class="week" id="mealPlanner"></div>
+
+    <div class="buttons">
+    <button onclick="savePlan()">💾 Save Meal Plan</button>
+
+    <button class="clear-btn" onclick="clearPlan()">🗑️ Clear Plan</button>
+
+    <button onclick="generateShoppingList()">
+        🛒 Generate Shopping List
+    </button>
+</div>
+    <p class="message" id="message"></p>
+
+</div>
+
+<script src="recipes.js"></script>
+
+<script>
+const days = [
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+    "Sunday"
+];
+
+const mealTypes = ["Breakfast", "Lunch", "Dinner"];
+
+const planner = document.getElementById("mealPlanner");
+
+// Get recipe names from recipes.js
+let recipeNames = [];
+
+if (typeof recipes !== "undefined" && Array.isArray(recipes)) {
+    recipeNames = recipes.map(recipe => recipe.name);
+}
+
+// Remove duplicate recipe names
+recipeNames = [...new Set(recipeNames)];
+function generateShoppingList() {
+    const plan = JSON.parse(
+        localStorage.getItem("pantrychefMealPlan") || "{}"
+    );
+
+    let shoppingList = JSON.parse(
+        localStorage.getItem("pantrychefShoppingList") || "[]"
+    );
+
+    let added = 0;
+
+    days.forEach(day => {
+        mealTypes.forEach(meal => {
+            const recipeName = plan[day]?.[meal];
+
+            if (!recipeName) return;
+
+            const recipe = recipes.find(
+                item => item.name === recipeName
+            );
+
+            if (!recipe) return;
+
+            recipe.ingredients.forEach(item => {
+                const ingredient =
+                    typeof item === "string" ? item : item.name;
+
+                const exists = shoppingList.some(existing =>
+                    existing.name.toLowerCase() === ingredient.toLowerCase()
+                );
+
+                if (!exists) {
+                    shoppingList.push({
+                        name: ingredient,
+                        checked: false,
+                        recipe: recipeName
+                    });
+
+                    added++;
+                }
+            });
+        });
+    });
+
+    localStorage.setItem(
+        "pantrychefShoppingList",
+        JSON.stringify(shoppingList)
+    );
+
+    alert(
+        added + " ingredients added to your Shopping List! 🛒"
+    );
+}
+function createPlanner() {
+    let html = "";
+
+    days.forEach(day => {
+        html += `
+            <div class="day">
+                <h2>📆 ${day}</h2>
+        `;
+
+        mealTypes.forEach(meal => {
+            const id = day + meal;
+
+            html += `
+                <div class="meal">
+                    <label for="${id}">${meal}</label>
+
+                    <div class="meal-search">
+                        <input
+                            type="text"
+                            id="${id}"
+                            list="recipeOptions"
+                            placeholder="🔍 Search ${meal.toLowerCase()}..."
+                            autocomplete="off"
+                        >
+
+                        <button type="button"
+                            onclick="openPlannedRecipe('${id}')"
+                            title="View Recipe">
+                            📖
+                        </button>
+
+                        <button type="button"
+                            class="remove-meal"
+                            onclick="removeMeal('${id}')"
+                            title="Remove Meal">
+                            ✕
+                        </button>
+                    </div>
+                </div>
+            `;
+        });
+
+        html += `</div>`;
+    });
+
+    html += `
+        <datalist id="recipeOptions">
+            ${recipeNames.map(name =>
+                `<option value="${name}"></option>`
+            ).join("")}
+        </datalist>
+    `;
+
+    planner.innerHTML = html;
+
+    loadPlan();
+
+}
+
+function savePlan() {
+    const plan = {};
+
+    days.forEach(day => {
+        plan[day] = {};
+
+        mealTypes.forEach(meal => {
+            const id = day + meal;
+
+            plan[day][meal] =
+                document.getElementById(id).value;
+        });
+    });
+
+    localStorage.setItem(
+        "pantrychefMealPlan",
+        JSON.stringify(plan)
+    );
+
+    document.getElementById("message").textContent =
+        "✅ Your weekly meal plan has been saved!";
+}
+
+function loadPlan() {
+    const savedPlan = JSON.parse(
+        localStorage.getItem("pantrychefMealPlan") || "{}"
+    );
+
+    days.forEach(day => {
+        mealTypes.forEach(meal => {
+            const id = day + meal;
+            const select = document.getElementById(id);
+
+            if (savedPlan[day] && savedPlan[day][meal]) {
+                select.value = savedPlan[day][meal];
+            }
+        });
+    });
+}
+
+function clearPlan() {
+    if (confirm("Are you sure you want to clear your entire meal plan?")) {
+        localStorage.removeItem("pantrychefMealPlan");
+
+        days.forEach(day => {
+            mealTypes.forEach(meal => {
+                document.getElementById(day + meal).value = "";
+            });
+        });
+
+        document.getElementById("message").textContent =
+            "Your meal plan has been cleared.";
+    }
+}
+function openPlannedRecipe(id) {
+    const recipeName = document.getElementById(id).value.trim();
+
+    if (recipeName === "") {
+        alert("Please select a recipe first!");
+        return;
+    }
+
+    const recipe = recipes.find(item =>
+        item.name.toLowerCase() === recipeName.toLowerCase()
+    );
+
+    if (!recipe) {
+        alert("Please choose a recipe from the suggestions.");
+        return;
+    }
+
+    window.location.href =
+        "recipe-details.html?name=" + encodeURIComponent(recipe.name);
+}
+
+function removeMeal(id) {
+    document.getElementById(id).value = "";
+
+    savePlan();
+
+    document.getElementById("message").textContent =
+        "Meal removed successfully!";
+}
+createPlanner();
+</script>
+
+</body>
+</html>
